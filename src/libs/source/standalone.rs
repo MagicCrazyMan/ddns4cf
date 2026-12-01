@@ -34,26 +34,15 @@ impl Standalone {
             .get(self.url.as_ref())
             .send()
             .await
-            .or_else(|err| {
-                Err(Error::new_string(format!(
-                    "访问独立服务器 {} 失败：{}",
-                    self.url, err
-                )))
-            })?
+            .map_err(|err| Error::new_string(format!("访问独立服务器 {} 失败：{}", self.url, err)))?
             .text()
             .await
-            .or_else(|err| {
-                Err(Error::new_string(format!(
-                    "解析独立服务器 {} 消息失败：{}",
-                    self.url, err
-                )))
+            .map_err(|err| {
+                Error::new_string(format!("解析独立服务器 {} 消息失败：{}", self.url, err))
             })?;
 
-        let ip_addr = text.parse::<T>().or_else(|_| {
-            Err(Error::new_string(format!(
-                "独立服务器 {} 响应消息并非合法 IP 地址",
-                self.url
-            )))
+        let ip_addr = text.parse::<T>().map_err(|_| {
+            Error::new_string(format!("独立服务器 {} 响应消息并非合法 IP 地址", self.url))
         })?;
 
         Ok(ip_addr)

@@ -13,9 +13,12 @@ use tokio::{
 
 use super::updater::Updater;
 
+/// 带有终止信号的 Updater 类型别名，用于在调度器中管理 Updater 实例及其终止信号
+pub type UpdaterWithTermination = (Arc<Mutex<Updater>>, Receiver<()>);
+
 /// 自循环定时更新域名调度器
 pub struct LoopingScheduler {
-    updaters: SmallVec<[(Arc<Mutex<Updater>>, Receiver<()>); 4]>,
+    updaters: SmallVec<[UpdaterWithTermination; 4]>,
 }
 
 impl LoopingScheduler {

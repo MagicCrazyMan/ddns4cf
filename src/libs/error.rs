@@ -6,7 +6,7 @@ pub struct Error(Cow<'static, str>);
 
 impl Error {
     pub fn new_str(reason: &'static str) -> Self {
-        Self(Cow::Borrowed(&reason))
+        Self(Cow::Borrowed(reason))
     }
 
     pub fn new_string(reason: String) -> Self {
@@ -69,6 +69,12 @@ impl Display for Error {
 }
 
 impl std::error::Error for Error {}
+
+impl From<std::io::Error> for Error {
+    fn from(value: std::io::Error) -> Self {
+        Self::new_string(format!("IO 错误：{value}"))
+    }
+}
 
 impl From<reqwest::Error> for Error {
     fn from(value: reqwest::Error) -> Self {

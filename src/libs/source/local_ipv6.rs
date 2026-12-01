@@ -1,6 +1,7 @@
 use std::{
     borrow::Cow,
-    net::{IpAddr, Ipv6Addr}, sync::Arc,
+    net::{IpAddr, Ipv6Addr},
+    sync::Arc,
 };
 
 use async_trait::async_trait;
@@ -195,10 +196,9 @@ impl IpSource for LocalIPv6 {
     }
 
     fn info(&self) -> Option<Cow<'_, str>> {
-        match self.0.as_ref() {
-            Some(interface_name) => Some(Cow::Owned(format!("指定网卡接口 {}", interface_name))),
-            None => None,
-        }
+        self.0
+            .as_ref()
+            .map(|interface_name| Cow::Owned(format!("指定网卡接口 {}", interface_name)))
     }
 }
 

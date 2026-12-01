@@ -135,7 +135,7 @@ impl Configuration {
 
         // let proxy = reqwest::Proxy::https(proxy.url.as_str()).
 
-        self.proxy.as_ref().and_then(|proxy| Some(proxy.0.clone()))
+        self.proxy.as_ref().map(|proxy| proxy.0.clone())
     }
 
     // /// 获取日志参数
@@ -160,15 +160,11 @@ pub enum IpSourceType {
 impl IpSourceType {
     fn to_ip_source(&self, bind_address: &Option<IpAddr>) -> Result<Box<dyn IpSource>, Error> {
         let ip_source: Box<dyn IpSource> = match self {
-            IpSourceType::Standalone(url) => {
-                Box::new(Standalone::new(url.clone(), bind_address.clone())?)
-            }
+            IpSourceType::Standalone(url) => Box::new(Standalone::new(url.clone(), *bind_address)?),
             #[cfg(any(target_os = "linux", target_os = "windows"))]
-            IpSourceType::LocalIPv6(interface_name) => {
-                Box::new(super::source::local_ipv6::LocalIPv6::new(
-                    interface_name.as_ref().map(|name| Arc::clone(name)),
-                ))
-            }
+            IpSourceType::LocalIPv6(interface_name) => Box::new(
+                super::source::local_ipv6::LocalIPv6::new(interface_name.as_ref().map(Arc::clone)),
+            ),
         };
 
         Ok(ip_source)
@@ -248,9 +244,7 @@ impl<'de> Deserialize<'de> for IpSourceType {
                         )),
                     },
                     #[cfg(any(target_os = "linux", target_os = "windows"))]
-                    2 => Ok(IpSourceType::LocalIPv6(
-                        interface_name.map(|name| Arc::new(name)),
-                    )),
+                    2 => Ok(IpSourceType::LocalIPv6(interface_name.map(Arc::new))),
                     _ => Err(de::Error::custom(format!(
                         "不支持的 IP 来源方式：{}",
                         r#type
@@ -445,7 +439,7 @@ impl<'de> Deserialize<'de> for Proxy {
 //     }
 // }
 
-const DEFAULT_CONFIGURATION_NAME: &'static str = "config.toml";
+const DEFAULT_CONFIGURATION_NAME: &str = "config.toml";
 
 /// 获取配置数据
 pub fn configuration() -> Result<Configuration, Error> {
@@ -465,8 +459,6 @@ fn read_configuration<P>(path: P) -> Result<Configuration, Error>
 where
     P: AsRef<Path>,
 {
-    let text = fs::read_to_string(path.as_ref())
-        .or_else(|err| Err(Error::read_configuration_failure(err, path.as_ref())))?;
-    Ok(toml::from_str(text.as_str())
-        .or_else(|err| Err(Error::read_configuration_failure(err, path.as_ref())))?)
+    toml::from_slice(&fs::read(path.as_ref())?)
+        .map_err(|err| Error::read_configuration_failure(err, path.as_ref()))
 }

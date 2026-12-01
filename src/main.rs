@@ -205,7 +205,7 @@ fn start() -> Result<(), Error> {
 
     let updaters = config::configuration()?.create_updaters()?;
 
-    if updaters.len() == 0 {
+    if updaters.is_empty() {
         info!("未设置需要更新的域名信息，ddns4cf 已中止");
     } else {
         let updater_len = updaters.len();

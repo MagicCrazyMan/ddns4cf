@@ -68,6 +68,7 @@ pub struct Updater {
 
 impl Updater {
     /// 创建新更新器
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         bind_address: Option<IpAddr>,
         ip_source: Box<dyn IpSource>,
@@ -173,25 +174,25 @@ impl Updater {
             .header(header::AUTHORIZATION, format!("Bearer {}", self.token))
             .send()
             .await
-            .or_else(|err| Err(Error::cloudflare_network_failure(err)))?
+            .map_err(Error::cloudflare_network_failure)?
             .bytes()
             .await
-            .or_else(|err| Err(Error::cloudflare_deserialized_failure(err)))?
+            .map_err(Error::cloudflare_deserialized_failure)?
             .reader();
 
-        let details: CloudflareResponse<CloudflareRecordDetails> = simd_json::from_reader(bytes)
-            .or_else(|err| Err(Error::cloudflare_deserialized_failure(err)))?;
+        let details: CloudflareResponse<CloudflareRecordDetails> =
+            simd_json::from_reader(bytes).map_err(Error::cloudflare_deserialized_failure)?;
 
         match (details.success, details.result) {
             (true, Some(details)) => Ok(details),
             (false, _) | (true, None) => {
-                let message = details.errors.and_then(|errors| {
+                let message = details.errors.map(|errors| {
                     let message = errors
                         .into_iter()
                         .map(|error| error.to_string())
                         .collect::<Vec<_>>()
                         .join("；");
-                    Some(Cow::Owned(message))
+                    Cow::Owned(message)
                 });
                 Err(Error::cloudflare_record_failure(message))
             }
@@ -225,25 +226,25 @@ impl Updater {
             .body(simd_json::to_string::<CloudflareUpdateDNSBody>(&body).unwrap())
             .send()
             .await
-            .or_else(|err| Err(Error::cloudflare_network_failure(err)))?
+            .map_err(Error::cloudflare_network_failure)?
             .bytes()
             .await
-            .or_else(|err| Err(Error::cloudflare_deserialized_failure(err)))?
+            .map_err(Error::cloudflare_deserialized_failure)?
             .reader();
 
-        let details: CloudflareResponse<CloudflareRecordDetails> = simd_json::from_reader(bytes)
-            .or_else(|err| Err(Error::cloudflare_deserialized_failure(err)))?;
+        let details: CloudflareResponse<CloudflareRecordDetails> =
+            simd_json::from_reader(bytes).map_err(Error::cloudflare_deserialized_failure)?;
 
         match (details.success, details.result) {
             (true, Some(details)) => Ok(details),
             (false, _) | (true, None) => {
-                let message = details.errors.and_then(|errors| {
+                let message = details.errors.map(|errors| {
                     let message = errors
                         .into_iter()
                         .map(|error| error.to_string())
                         .collect::<Vec<_>>()
                         .join("；");
-                    Some(Cow::Owned(message))
+                    Cow::Owned(message)
                 });
                 Err(Error::cloudflare_update_failure(message))
             }
