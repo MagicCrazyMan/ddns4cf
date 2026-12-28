@@ -288,7 +288,7 @@ dependencies = [
 
 [[package]]
 name = "ddns4cf"
-version = "0.4.3"
+version = "0.4.4"
 dependencies = [
  "async-trait",
  "bytes",
