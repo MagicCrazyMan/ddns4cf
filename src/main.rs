@@ -8,7 +8,6 @@ use libs::{
     updater::Updater,
 };
 use log::{error, info};
-use smallvec::SmallVec;
 use tokio::{
     signal,
     sync::{
@@ -171,8 +170,8 @@ async fn init_updaters(updaters: &[Arc<Mutex<Updater>>]) {
     .await;
 }
 
-async fn start_schedulers(updaters: SmallVec<Arc<Mutex<Updater>>, 4>, termination_tx: Sender<()>) {
-    let mut handlers = SmallVec::<JoinHandle<()>, 5>::with_capacity(updaters.len() + 1);
+async fn start_schedulers(updaters: Vec<Arc<Mutex<Updater>>>, termination_tx: Sender<()>) {
+    let mut handlers = Vec::<JoinHandle<()>>::with_capacity(updaters.len() + 1);
 
     // 启动循环更新器
     {

@@ -41,7 +41,6 @@ impl LocalIPv6 {
     #[cfg(target_os = "linux")]
     async fn ip_linux(&self) -> Result<IpAddr, Error> {
         use serde::Deserialize;
-        use smallvec::SmallVec;
         use tokio::process::Command;
 
         #[derive(Deserialize)]
@@ -77,7 +76,7 @@ impl LocalIPv6 {
             Err(err) => return Err(Error::new_string(format!("执行命令时发生错误：{err}"))),
         };
 
-        let interfaces = match simd_json::from_slice::<SmallVec<Interface, 8>>(&mut output.stdout) {
+        let interfaces = match simd_json::from_slice::<Vec<Interface>>(&mut output.stdout) {
             Ok(interfaces) => interfaces,
             Err(err) => return Err(Error::new_string(format!("解析 JSON 时发生错误：{err}"))),
         };

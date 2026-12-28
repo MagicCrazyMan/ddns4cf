@@ -5,7 +5,6 @@ use serde::{
     de::{self, Visitor},
     Deserialize,
 };
-use smallvec::SmallVec;
 use tokio::sync::Mutex;
 
 use super::{
@@ -82,10 +81,10 @@ impl Configuration {
     }
 
     /// 通过当前配置内容创建 [`Updater`] 列表
-    pub fn create_updaters(&self) -> Result<SmallVec<Arc<Mutex<Updater>>, 4>, Error> {
+    pub fn create_updaters(&self) -> Result<Vec<Arc<Mutex<Updater>>>, Error> {
         let cf_http_client = self.create_cf_http_client();
 
-        let mut updaters = SmallVec::new();
+        let mut updaters = Vec::new();
         self.accounts().iter().try_for_each(|account| {
             account.domains().iter().try_for_each(|domain| {
                 let bind_address = domain.bind_address().or(self.bind_address());

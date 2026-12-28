@@ -2,7 +2,6 @@ use std::{sync::Arc, time::Duration};
 
 use futures::future::join_all;
 use log::{error, info};
-use smallvec::SmallVec;
 use tokio::{
     sync::{
         broadcast::{error::RecvError, Receiver, Sender},
@@ -18,7 +17,7 @@ pub type UpdaterWithTermination = (Arc<Mutex<Updater>>, Receiver<()>);
 
 /// 自循环定时更新域名调度器
 pub struct LoopingScheduler {
-    updaters: SmallVec<(Arc<Mutex<Updater>>, Receiver<()>), 4>,
+    updaters: Vec<(Arc<Mutex<Updater>>, Receiver<()>)>,
 }
 
 impl LoopingScheduler {
@@ -92,14 +91,14 @@ pub enum NotifyKind {
 /// 基于事件消息的域名更新调度器
 pub struct NotifyScheduler {
     termination_rx: Receiver<()>,
-    updaters: SmallVec<Arc<Mutex<Updater>>, 4>,
+    updaters: Vec<Arc<Mutex<Updater>>>,
     notify_rx: Receiver<NotifyKind>,
 }
 
 impl NotifyScheduler {
     /// 创建事件消息域名调度器
     pub fn new(
-        updaters: SmallVec<Arc<Mutex<Updater>>, 4>,
+        updaters: Vec<Arc<Mutex<Updater>>>,
         notify_rx: Receiver<NotifyKind>,
         termination_tx: &Sender<()>,
     ) -> Self {
