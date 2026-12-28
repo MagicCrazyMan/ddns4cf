@@ -82,7 +82,7 @@ impl Configuration {
     }
 
     /// 通过当前配置内容创建 [`Updater`] 列表
-    pub fn create_updaters(&self) -> Result<SmallVec<[Arc<Mutex<Updater>>; 4]>, Error> {
+    pub fn create_updaters(&self) -> Result<SmallVec<Arc<Mutex<Updater>>, 4>, Error> {
         let cf_http_client = self.create_cf_http_client();
 
         let mut updaters = SmallVec::new();

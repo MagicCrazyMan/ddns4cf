@@ -18,7 +18,7 @@ pub type UpdaterWithTermination = (Arc<Mutex<Updater>>, Receiver<()>);
 
 /// 自循环定时更新域名调度器
 pub struct LoopingScheduler {
-    updaters: SmallVec<[UpdaterWithTermination; 4]>,
+    updaters: SmallVec<(Arc<Mutex<Updater>>, Receiver<()>), 4>,
 }
 
 impl LoopingScheduler {
@@ -30,7 +30,7 @@ impl LoopingScheduler {
         let updaters = updaters
             .into_iter()
             .map(|updater| (updater, termination_tx.subscribe()))
-            .collect::<SmallVec<[(Arc<Mutex<Updater>>, Receiver<()>); 4]>>();
+            .collect::<_>();
         Self { updaters }
     }
 
@@ -92,14 +92,14 @@ pub enum NotifyKind {
 /// 基于事件消息的域名更新调度器
 pub struct NotifyScheduler {
     termination_rx: Receiver<()>,
-    updaters: SmallVec<[Arc<Mutex<Updater>>; 4]>,
+    updaters: SmallVec<Arc<Mutex<Updater>>, 4>,
     notify_rx: Receiver<NotifyKind>,
 }
 
 impl NotifyScheduler {
     /// 创建事件消息域名调度器
     pub fn new(
-        updaters: SmallVec<[Arc<Mutex<Updater>>; 4]>,
+        updaters: SmallVec<Arc<Mutex<Updater>>, 4>,
         notify_rx: Receiver<NotifyKind>,
         termination_tx: &Sender<()>,
     ) -> Self {

@@ -171,11 +171,8 @@ async fn init_updaters(updaters: &[Arc<Mutex<Updater>>]) {
     .await;
 }
 
-async fn start_schedulers(
-    updaters: SmallVec<[Arc<Mutex<Updater>>; 4]>,
-    termination_tx: Sender<()>,
-) {
-    let mut handlers = SmallVec::<[JoinHandle<()>; 5]>::with_capacity(updaters.len() + 1);
+async fn start_schedulers(updaters: SmallVec<Arc<Mutex<Updater>>, 4>, termination_tx: Sender<()>) {
+    let mut handlers = SmallVec::<JoinHandle<()>, 5>::with_capacity(updaters.len() + 1);
 
     // 启动循环更新器
     {
